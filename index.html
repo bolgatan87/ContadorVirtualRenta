@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contador Virtual · Declaración de Renta AG 2025 (Colombia)</title>
+<meta name="description" content="Aplicativo para estimar tu declaración de renta en Colombia, año gravable 2025, cédula general." />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --ink-900:#0B1F33;
+    --ink-700:#16324C;
+    --ink-500:#3B5872;
+    --gold-500:#B58A2E;
+    --gold-300:#D9BB6E;
+    --paper-100:#FAF7EF;
+    --paper-200:#EFE8D4;
+    --line:#D8CFB2;
+    --text:#1D2733;
+    --green:#2F6B4F;
+    --red:#9B3A2E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    color:var(--text);
+    background:var(--paper-100);
+    min-height:100vh;
+  }
+  .app{display:flex;flex-direction:column;min-height:100vh;}
+  .header{
+    background:var(--ink-900);
+    color:var(--paper-100);
+    padding:22px 20px 18px;
+    border-bottom:3px solid var(--gold-500);
+  }
+  .header h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:1.5rem;
+    margin:0 0 4px;
+    letter-spacing:.2px;
+  }
+  .header p{
+    margin:0;
+    font-size:.85rem;
+    color:var(--gold-300);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .save-indicator{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.7rem;
+    color:var(--gold-300);
+    opacity:.8;
+    margin-top:6px;
+  }
+  .layout{display:flex;flex-direction:column;flex:1;}
+  .steps{
+    display:flex;
+    overflow-x:auto;
+    background:var(--paper-200);
+    border-bottom:1px solid var(--line);
+    -webkit-overflow-scrolling:touch;
+  }
+  .steps::-webkit-scrollbar{display:none;}
+  .step-btn{
+    flex:0 0 auto;
+    padding:12px 14px;
+    background:transparent;
+    border:none;
+    border-bottom:3px solid transparent;
+    font-family:'Inter',sans-serif;
+    font-size:.8rem;
+    font-weight:500;
+    color:var(--ink-500);
+    cursor:pointer;
+    white-space:nowrap;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .step-btn .num{font-family:'Fraunces',serif;font-weight:600;color:var(--gold-500);}
+  .step-btn.active{
+    color:var(--ink-900);
+    border-bottom-color:var(--gold-500);
+    background:var(--paper-100);
+  }
+  .content{padding:20px 18px 40px;flex:1;}
+  .section-title{
+    font-family:'Fraunces',serif;
+    font-size:1.15rem;
+    font-weight:600;
+    color:var(--ink-900);
+    margin:0 0 4px;
+  }
+  .section-sub{font-size:.85rem;color:var(--ink-500);margin:0 0 18px;line-height:1.4;}
+  .field{display:flex;flex-direction:column;margin-bottom:16px;}
+  .field-label{font-size:.8rem;font-weight:600;color:var(--ink-700);margin-bottom:6px;}
+  .field-hint{font-size:.72rem;color:var(--ink-500);margin-top:4px;line-height:1.3;}
+  input, select{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.95rem;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:#fff;
+    color:var(--text);
+    width:100%;
+  }
+  input:focus, select:focus{outline:2px solid var(--gold-500);outline-offset:1px;}
+  select{font-family:'Inter',sans-serif;}
+  .money-input{text-align:right;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .divider{border:none;border-top:1px dashed var(--line);margin:22px 0;}
+  .nav-buttons{display:flex;justify-content:space-between;gap:10px;margin-top:24px;}
+  .btn{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:.85rem;
+    padding:12px 18px;
+    border-radius:4px;
+    border:1px solid var(--ink-900);
+    background:var(--ink-900);
+    color:var(--paper-100);
+    cursor:pointer;
+  }
+  .btn.secondary{background:transparent;color:var(--ink-900);}
+  .btn:disabled{opacity:.35;cursor:default;}
+
+  .tape-wrap{background:var(--ink-900);padding:16px 12px 0;}
+  .tape{
+    background:#fff;
+    background-image:repeating-linear-gradient(var(--paper-100) 0 27px, #f1ead7 27px 28px);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.78rem;
+    padding:14px 14px 22px;
+    position:relative;
+    border-radius:2px 2px 0 0;
+  }
+  .tape-title{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:.85rem;
+    color:var(--ink-900);
+    margin-bottom:8px;
+    letter-spacing:.3px;
+  }
+  .tape-line{display:flex;justify-content:space-between;padding:3px 0;color:var(--ink-700);}
+  .tape-line.strong{
+    border-top:1px solid var(--ink-900);
+    margin-top:6px;
+    padding-top:8px;
+    font-weight:600;
+    color:var(--ink-900);
+  }
+  .tape-value.neg{color:var(--red);}
+  .tape-edge{
+    height:10px;
+    background:
+      linear-gradient(-45deg, #fff 8px, transparent 0),
+      linear-gradient(45deg, #fff 8px, transparent 0);
+    background-size:16px 16px;
+    background-position:left bottom;
+    background-repeat:repeat-x;
+  }
+  .badge{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.72rem;
+    font-weight:600;
+    padding:4px 8px;
+    border-radius:3px;
+    margin-bottom:12px;
+  }
+  .badge.favor{background:#e4efe8;color:var(--green);}
+  .badge.pagar{background:#f3e4e0;color:var(--red);}
+  .informe{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:18px;
+    margin-bottom:16px;
+    line-height:1.6;
+    font-size:.9rem;
+  }
+  .informe h3{font-family:'Fraunces',serif;font-size:1rem;margin:0 0 10px;color:var(--ink-900);}
+  .checklist{list-style:none;padding:0;margin:0;}
+  .checklist li{padding:6px 0 6px 22px;position:relative;font-size:.85rem;border-bottom:1px dashed var(--line);}
+  .checklist li:before{content:"☐";position:absolute;left:0;color:var(--gold-500);}
+  .razones li{list-style:none;padding:2px 0;font-size:.85rem;}
+  .disclaimer{
+    font-size:.72rem;
+    color:var(--ink-500);
+    background:var(--paper-200);
+    border-left:3px solid var(--gold-500);
+    padding:10px 12px;
+    margin-top:18px;
+    line-height:1.4;
+  }
+  .reset-link{
+    background:none;border:none;color:var(--red);
+    font-size:.72rem;text-decoration:underline;cursor:pointer;
+    font-family:'Inter',sans-serif;padding:0;margin-top:20px;
+  }
+  @media(min-width:860px){
+    .layout{flex-direction:row;}
+    .steps{flex-direction:column;border-bottom:none;border-right:1px solid var(--line);width:190px;}
+    .step-btn{border-bottom:none;border-left:3px solid transparent;justify-content:flex-start;}
+    .step-btn.active{border-left-color:var(--gold-500);border-bottom-color:transparent;}
+    .row-desktop{display:flex;}
+    .content{flex:1;max-width:640px;}
+    .tape-wrap{width:300px;padding:24px 16px 0;align-self:flex-start;position:sticky;top:0;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Contador Virtual · Renta AG 2025</h1>
+    <p id="uvt-line"></p>
+    <div class="save-indicator">Tus datos se guardan solo en este navegador (localStorage). Nadie más los ve.</div>
+  </div>
+
+  <div class="layout">
+    <nav class="steps" id="steps-nav"></nav>
+    <div class="row-desktop" style="flex:1;">
+      <div class="content" id="content"></div>
+      <div class="tape-wrap">
+        <div class="tape" id="tape"></div>
+        <div class="tape-edge"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONTADOR VIRTUAL — Declaración de Renta AG 2025 (Colombia)
+   Cédula General, Formulario 210, personas naturales residentes
+   Vanilla JS — autónomo, sin dependencias de build
+   ============================================================ */
+
+const UVT = 49799; // UVT año gravable 2025 (Res. DIAN 000193 de 2024)
+
+const TRAMOS_241 = [
+  { desde: 0, hasta: 1090, tarifa: 0, base: 0 },
+  { desde: 1090, hasta: 1700, tarifa: 0.19, base: 0 },
+  { desde: 1700, hasta: 4100, tarifa: 0.28, base: 116 },
+  { desde: 4100, hasta: 8670, tarifa: 0.33, base: 788 },
+  { desde: 8670, hasta: 18970, tarifa: 0.35, base: 2296 },
+  { desde: 18970, hasta: 31000, tarifa: 0.37, base: 5901 },
+  { desde: 31000, hasta: Infinity, tarifa: 0.39, base: 10352 },
+];
+
+const TOPES_UVT = {
+  patrimonioBruto: 4500,
+  ingresosBrutos: 1400,
+  consumoTarjeta: 1400,
+  comprasConsumos: 1400,
+  consignaciones: 1400,
+};
+
+const STORAGE_KEY = "renta2025_datos";
+
+const STEPS = [
+  { id: "datos", label: "Datos básicos", numeral: "I" },
+  { id: "ingresos", label: "Ingresos", numeral: "II" },
+  { id: "patrimonio", label: "Patrimonio", numeral: "III" },
+  { id: "deducciones", label: "Deducciones y exentos", numeral: "IV" },
+  { id: "retenciones", label: "Retenciones", numeral: "V" },
+  { id: "resultado", label: "Informe final", numeral: "VI" },
+];
+
+const initialForm = {
+  nombre: "", documento: "", ciudad: "", responsableIVA: "no",
+  salarios: "", honorarios: "", ventasNegocio: "", costosNegocio: "",
+  arriendos: "", otrosIngresos: "", aportesObligatorios: "",
+  bienesInmuebles: "", vehiculos: "", cuentasInversiones: "", otrosBienes: "", deudas: "",
+  consumoTarjeta: "", comprasConsumos: "", consignaciones: "",
+  numDependientes: "0", interesesVivienda: "", medicinaPrepagadaMensual: "",
+  aportesVoluntariosPension: "", donaciones: "",
+  retencionesPracticadas: "", anticipoAnterior: "", ultimosDigitos: "",
+};
+
+let form = { ...initialForm };
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) form = { ...form, ...JSON.parse(saved) };
+} catch (e) {}
+
+let step = 0;
+let saveTimeout = null;
+
+function saveForm() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(form)); } catch (e) {}
+  }, 300);
+}
+
+const fmt = (n) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Math.round(n || 0));
+const numOr0 = (v) => { const n = parseFloat(String(v).replace(/[^0-9.-]/g, "")); return isNaN(n) ? 0 : n; };
+const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function calcular(f) {
+  const salarios = numOr0(f.salarios);
+  const honorarios = numOr0(f.honorarios);
+  const ventasNegocio = numOr0(f.ventasNegocio);
+  const costosNegocio = numOr0(f.costosNegocio);
+  const arriendos = numOr0(f.arriendos);
+  const otrosIngresos = numOr0(f.otrosIngresos);
+  const aportesObligatorios = numOr0(f.aportesObligatorios);
+
+  const ingresoLaboralBruto = salarios + honorarios;
+  const negocioNeto = Math.max(0, ventasNegocio - costosNegocio);
+  const ingresosBrutosTotales = ingresoLaboralBruto + ventasNegocio + arriendos + otrosIngresos;
+
+  const ingresoNetoParaExento = Math.max(0, ingresoLaboralBruto - aportesObligatorios);
+  const rentaExentaLaboral = Math.min(0.25 * ingresoNetoParaExento, 790 * UVT);
+
+  const numDependientes = Math.min(4, Math.max(0, numOr0(f.numDependientes)));
+  const dedDependientes = numDependientes * 72 * UVT;
+  const dedVivienda = Math.min(numOr0(f.interesesVivienda), 1200 * UVT);
+  const dedMedicina = Math.min(numOr0(f.medicinaPrepagadaMensual) * 12, 192 * UVT);
+  const dedAportesVoluntarios = Math.min(numOr0(f.aportesVoluntariosPension), Math.min(0.3 * ingresoLaboralBruto, 3800 * UVT));
+  const dedDonaciones = numOr0(f.donaciones);
+
+  const totalExentoYDeducciones = rentaExentaLaboral + dedDependientes + dedVivienda + dedMedicina + dedAportesVoluntarios + dedDonaciones;
+
+  const baseAntesDeLimite = Math.max(0, ingresoLaboralBruto + negocioNeto + arriendos + otrosIngresos - aportesObligatorios);
+  const limiteGeneral = Math.min(0.4 * baseAntesDeLimite, 1340 * UVT);
+  const exentoYDeduccionesAplicado = Math.min(totalExentoYDeducciones, Math.max(0, limiteGeneral));
+
+  const rentaLiquidaGravable = Math.max(0, baseAntesDeLimite - exentoYDeduccionesAplicado);
+  const rentaLiquidaUVT = rentaLiquidaGravable / UVT;
+
+  const tramo = TRAMOS_241.find((t) => rentaLiquidaUVT > t.desde && rentaLiquidaUVT <= (t.hasta === Infinity ? Infinity : t.hasta)) || TRAMOS_241[0];
+  const impuestoUVT = rentaLiquidaUVT <= 1090 ? 0 : (rentaLiquidaUVT - tramo.desde) * tramo.tarifa + tramo.base;
+  const impuestoCargo = Math.max(0, impuestoUVT * UVT);
+
+  const retenciones = numOr0(f.retencionesPracticadas) + numOr0(f.anticipoAnterior);
+  const saldo = impuestoCargo - retenciones;
+
+  const patrimonioBruto = numOr0(f.bienesInmuebles) + numOr0(f.vehiculos) + numOr0(f.cuentasInversiones) + numOr0(f.otrosBienes);
+  const razones = [];
+  if (patrimonioBruto > TOPES_UVT.patrimonioBruto * UVT) razones.push(`Tu patrimonio bruto (${fmt(patrimonioBruto)}) supera ${TOPES_UVT.patrimonioBruto} UVT (${fmt(TOPES_UVT.patrimonioBruto * UVT)}).`);
+  if (ingresosBrutosTotales >= TOPES_UVT.ingresosBrutos * UVT) razones.push(`Tus ingresos brutos (${fmt(ingresosBrutosTotales)}) superan ${TOPES_UVT.ingresosBrutos} UVT (${fmt(TOPES_UVT.ingresosBrutos * UVT)}).`);
+  if (numOr0(f.consumoTarjeta) >= TOPES_UVT.consumoTarjeta * UVT) razones.push(`Tus consumos con tarjeta de crédito superan ${TOPES_UVT.consumoTarjeta} UVT.`);
+  if (numOr0(f.comprasConsumos) >= TOPES_UVT.comprasConsumos * UVT) razones.push(`Tus compras y consumos totales superan ${TOPES_UVT.comprasConsumos} UVT.`);
+  if (numOr0(f.consignaciones) >= TOPES_UVT.consignaciones * UVT) razones.push(`Tus consignaciones, depósitos o inversiones superan ${TOPES_UVT.consignaciones} UVT.`);
+  if (f.responsableIVA === "si") razones.push("Fuiste responsable del IVA durante el año.");
+  const obligado = razones.length > 0;
+
+  return { ingresoLaboralBruto, negocioNeto, ingresosBrutosTotales, rentaExentaLaboral, dedDependientes, dedVivienda,
+    dedMedicina, dedAportesVoluntarios, dedDonaciones, totalExentoYDeducciones, limiteGeneral, exentoYDeduccionesAplicado,
+    rentaLiquidaGravable, rentaLiquidaUVT, tramo, impuestoCargo, retenciones, saldo, patrimonioBruto, obligado, razones };
+}
+
+function fechaEstimada(ultimosDigitos) {
+  const n = parseInt(ultimosDigitos, 10);
+  if (isNaN(n) || !ultimosDigitos || ultimosDigitos.length < 1) return null;
+  const tabla = [
+    [1, 2, "11 de agosto de 2026"], [3, 4, "12 de agosto de 2026"], [5, 6, "13 de agosto de 2026"],
+    [7, 8, "14 de agosto de 2026"], [9, 10, "17 de agosto de 2026"], [11, 20, "18 al 24 de agosto de 2026"],
+    [21, 40, "25 al 31 de agosto de 2026"], [41, 60, "1 al 8 de septiembre de 2026"],
+    [61, 80, "9 al 16 de septiembre de 2026"], [81, 95, "17 al 24 de septiembre de 2026"],
+    [96, 100, "25 de septiembre al 26 de octubre de 2026"],
+  ];
+  const fila = tabla.find(([a, b]) => n >= a && n <= b);
+  return fila ? fila[2] : null;
+}
+
+/* ---------------------- Render helpers ---------------------- */
+
+function field(label, inputHtml, hint) {
+  return `<label class="field"><span class="field-label">${esc(label)}</span>${inputHtml}${hint ? `<span class="field-hint">${hint}</span>` : ""}</label>`;
+}
+function moneyInput(name, placeholder) {
+  return `<input class="money-input" data-field="${name}" inputmode="numeric" placeholder="${placeholder || "0"}" value="${esc(form[name])}" />`;
+}
+function textInput(name, placeholder) {
+  return `<input data-field="${name}" value="${esc(form[name])}" placeholder="${placeholder || ""}" />`;
+}
+
+function renderSteps() {
+  const nav = document.getElementById("steps-nav");
+  nav.innerHTML = STEPS.map((s, i) =>
+    `<button class="step-btn${i === step ? " active" : ""}" data-step="${i}"><span class="num">${s.numeral}.</span> ${s.label}</button>`
+  ).join("");
+  nav.querySelectorAll(".step-btn").forEach((btn) => {
+    btn.addEventListener("click", () => { step = parseInt(btn.dataset.step, 10); renderAll(); });
+  });
+}
+
+function renderContent() {
+  const c = document.getElementById("content");
+  const r = calcular(form);
+  const fecha = fechaEstimada(form.ultimosDigitos);
+  let html = "";
+
+  if (step === 0) {
+    html = `
+      <h2 class="section-title">Datos básicos</h2>
+      <p class="section-sub">Con esto ubico tu calendario de vencimientos y valido si eras responsable de IVA. Nada de esto se envía a ningún servidor: queda solo en tu navegador.</p>
+      ${field("Nombre completo", textInput("nombre", "Como aparece en tu cédula"))}
+      <div class="row2">
+        ${field("Tipo y número de documento", textInput("documento", "CC 1.234.567"))}
+        ${field("Ciudad", textInput("ciudad", "Bogotá"))}
+      </div>
+      ${field("Dos últimos dígitos de tu cédula/NIT (sin dígito de verificación)", `<input data-field="ultimosDigitos" maxlength="2" value="${esc(form.ultimosDigitos)}" placeholder="47" />`, "Para estimar tu fecha límite de presentación 2026.")}
+      ${fecha ? `<p class="field-hint" style="margin-top:-8px;">Plazo estimado: <strong>${fecha}</strong>. Confirma la fecha exacta en dian.gov.co antes de declarar.</p>` : ""}
+      ${field("¿Fuiste responsable de IVA en algún momento del año?", `
+        <select data-field="responsableIVA">
+          <option value="no" ${form.responsableIVA === "no" ? "selected" : ""}>No</option>
+          <option value="si" ${form.responsableIVA === "si" ? "selected" : ""}>Sí</option>
+        </select>`)}
+    `;
+  } else if (step === 1) {
+    html = `
+      <h2 class="section-title">Ingresos del año</h2>
+      <p class="section-sub">Todo en pesos, valores brutos anuales (antes de retenciones).</p>
+      ${field("Salarios y prestaciones (si fuiste empleado)", moneyInput("salarios"))}
+      ${field("Honorarios / servicios como independiente", moneyInput("honorarios"))}
+      ${field("Ventas brutas de tu negocio propio", moneyInput("ventasNegocio"))}
+      ${field("Costos y gastos deducibles del negocio", moneyInput("costosNegocio"), "Compras, insumos, nómina, arriendo del local, servicios — con soporte (factura electrónica).")}
+      ${field("Arriendos recibidos", moneyInput("arriendos"))}
+      ${field("Otros ingresos (intereses, dividendos, otros)", moneyInput("otrosIngresos"))}
+      ${field("Aportes obligatorios a salud y pensión pagados en el año", moneyInput("aportesObligatorios"), "Los que te descontó tu empleador o pagaste como independiente.")}
+    `;
+  } else if (step === 2) {
+    html = `
+      <h2 class="section-title">Patrimonio y consumos</h2>
+      <p class="section-sub">Esto define si estás obligado a declarar, aunque tu impuesto sea cero.</p>
+      ${field("Inmuebles (avalúo catastral o costo fiscal)", moneyInput("bienesInmuebles"))}
+      ${field("Vehículos", moneyInput("vehiculos"))}
+      ${field("Cuentas bancarias e inversiones", moneyInput("cuentasInversiones"))}
+      ${field("Otros bienes", moneyInput("otrosBienes"))}
+      ${field("Deudas totales (pasivos)", moneyInput("deudas"))}
+      <hr class="divider" />
+      ${field("Consumos con tarjeta de crédito en el año", moneyInput("consumoTarjeta"))}
+      ${field("Compras y consumos totales del año", moneyInput("comprasConsumos"))}
+      ${field("Consignaciones, depósitos o inversiones del año", moneyInput("consignaciones"))}
+    `;
+  } else if (step === 3) {
+    html = `
+      <h2 class="section-title">Deducciones y rentas exentas</h2>
+      <p class="section-sub">Lo que reduce legalmente tu base gravable. Guarda los soportes de cada uno.</p>
+      ${field("Número de dependientes (máx. 4)", `
+        <select data-field="numDependientes">
+          ${[0,1,2,3,4].map((n) => `<option value="${n}" ${String(form.numDependientes) === String(n) ? "selected" : ""}>${n}</option>`).join("")}
+        </select>`, "Hijos menores, hasta 23 años estudiando, o con discapacidad, cónyuge o padres sin ingresos suficientes.")}
+      ${field("Intereses de crédito de vivienda pagados en el año", moneyInput("interesesVivienda"), "Límite legal: 1.200 UVT ≈ $59.7M.")}
+      ${field("Medicina prepagada — valor mensual", moneyInput("medicinaPrepagadaMensual"), "Límite legal: 16 UVT/mes.")}
+      ${field("Aportes voluntarios a pensión (AFC/AVP) en el año", moneyInput("aportesVoluntariosPension"))}
+      ${field("Donaciones certificadas a entidades sin ánimo de lucro", moneyInput("donaciones"))}
+    `;
+  } else if (step === 4) {
+    html = `
+      <h2 class="section-title">Retenciones y anticipos</h2>
+      <p class="section-sub">Lo que ya te retuvieron o pagaste durante el año — se resta del impuesto final.</p>
+      ${field("Total retenciones en la fuente practicadas", moneyInput("retencionesPracticadas"), "Suma de tus certificados de ingresos y retenciones / certificados de retención por honorarios.")}
+      ${field("Anticipo de renta pagado por el año anterior", moneyInput("anticipoAnterior"))}
+    `;
+  } else if (step === 5) {
+    html = `
+      <h2 class="section-title">Informe del contador</h2>
+      <span class="badge ${r.saldo > 0 ? "pagar" : "favor"}">${r.saldo > 0 ? "SALDO A PAGAR" : "SALDO A FAVOR / SIN IMPUESTO"}</span>
+
+      <div class="informe">
+        <h3>1. ¿Estás obligado a declarar el año gravable 2025?</h3>
+        ${r.obligado ? `
+          <p>Sí. Con la información que diste, cumples al menos una condición del Estatuto Tributario:</p>
+          <ul class="razones">${r.razones.map((x) => `<li>• ${esc(x)}</li>`).join("")}</ul>
+        ` : `<p>Con los datos suministrados, no superas ninguno de los topes de patrimonio, ingresos, consumos o consignaciones para el año gravable 2025. Aun así, puedes declarar voluntariamente si te practicaron retenciones y quieres solicitar su devolución.</p>`}
+      </div>
+
+      <div class="informe">
+        <h3>2. Cómo se construyó tu renta líquida gravable</h3>
+        <p>Tus ingresos laborales y de negocio ascendieron a <strong>${fmt(r.ingresoLaboralBruto + r.negocioNeto + numOr0(form.arriendos) + numOr0(form.otrosIngresos))}</strong> (negocio ya neto de costos: ${fmt(r.negocioNeto)}). A eso le resté los aportes obligatorios a salud y pensión, y luego apliqué tu renta exenta laboral del 25% (tope 790 UVT) más tus deducciones (dependientes, vivienda, medicina prepagada, aportes voluntarios y donaciones), todo limitado al 40% de tu ingreso neto o 1.340 UVT, lo que sea menor — así lo exige el artículo 336 del Estatuto Tributario.</p>
+        <p>Renta exenta y deducciones aplicadas: <strong>${fmt(r.exentoYDeduccionesAplicado)}</strong> de un total solicitado de ${fmt(r.totalExentoYDeducciones)} (límite disponible: ${fmt(r.limiteGeneral)}).</p>
+      </div>
+
+      <div class="informe">
+        <h3>3. Liquidación del impuesto</h3>
+        <p>Tu renta líquida gravable es de <strong>${fmt(r.rentaLiquidaGravable)}</strong>, equivalente a ${r.rentaLiquidaUVT.toFixed(1)} UVT. Eso te ubica en el rango marginal del <strong>${(r.tramo.tarifa * 100).toFixed(0)}%</strong> de la tabla del artículo 241 del Estatuto Tributario. El impuesto de renta a cargo resultante es <strong>${fmt(r.impuestoCargo)}</strong>.</p>
+        <p>Frente a tus retenciones y anticipos de ${fmt(r.retenciones)}, tu ${r.saldo > 0 ? "saldo a pagar" : "saldo a favor"} estimado es <strong>${fmt(Math.abs(r.saldo))}</strong>.</p>
+      </div>
+
+      <div class="informe">
+        <h3>4. Documentos que debes tener a la mano</h3>
+        <ul class="checklist">
+          <li>Certificado de ingresos y retenciones (si fuiste empleado)</li>
+          <li>Certificados de retención por honorarios/servicios</li>
+          <li>Extractos bancarios y de inversiones a 31 de diciembre</li>
+          <li>Certificado de tarjeta de crédito del año</li>
+          <li>Certificado de tradición o avalúo catastral de inmuebles</li>
+          <li>Tarjeta de propiedad de vehículos</li>
+          <li>Certificado de medicina prepagada</li>
+          <li>Certificado de aportes voluntarios a pensión (AFC/AVP)</li>
+          <li>Certificados de donaciones</li>
+          <li>Facturas electrónicas de costos y gastos del negocio</li>
+        </ul>
+      </div>
+
+      ${fecha ? `<div class="informe"><h3>5. Tu plazo estimado</h3><p>Según los dos últimos dígitos de tu documento, tu vencimiento estimado es el <strong>${fecha}</strong>. Verifícalo en el portal de la DIAN antes de presentar.</p></div>` : ""}
+
+      <div class="disclaimer">
+        Este informe es una <strong>estimación orientativa</strong> basada en las reglas generales de la cédula general (Formulario 210) y no reemplaza la revisión de un contador público certificado ni la presentación oficial ante la DIAN. Los topes y límites usados corresponden al año gravable 2025 (UVT = ${fmt(UVT)}). Verifica siempre tus cifras exactas, tu RUT y el calendario oficial en dian.gov.co antes de declarar.
+      </div>
+    `;
+  }
+
+  html += `
+    <div class="nav-buttons">
+      <button class="btn secondary" id="btn-back" ${step === 0 ? "disabled" : ""}>Atrás</button>
+      <button class="btn" id="btn-next" ${step === STEPS.length - 1 ? "disabled" : ""}>${step === STEPS.length - 2 ? "Ver informe" : "Siguiente"}</button>
+    </div>
+    <button class="reset-link" id="btn-reset">Borrar toda mi información guardada</button>
+  `;
+
+  c.innerHTML = html;
+
+  c.querySelectorAll("[data-field]").forEach((el) => {
+    const evt = el.tagName === "SELECT" ? "change" : "input";
+    el.addEventListener(evt, () => {
+      const name = el.dataset.field;
+      form[name] = el.tagName === "INPUT" && el.getAttribute("inputmode") === "numeric" && name !== "ultimosDigitos"
+        ? el.value.replace(/[^0-9]/g, "")
+        : (name === "ultimosDigitos" ? el.value.replace(/[^0-9]/g, "").slice(0, 2) : el.value);
+      if (el.value !== form[name]) el.value = form[name];
+      saveForm();
+      renderTape();
+      if (name === "ultimosDigitos") renderContent();
+    });
+  });
+
+  document.getElementById("btn-back")?.addEventListener("click", () => { step = Math.max(0, step - 1); renderAll(); });
+  document.getElementById("btn-next")?.addEventListener("click", () => { step = Math.min(STEPS.length - 1, step + 1); renderAll(); });
+  document.getElementById("btn-reset")?.addEventListener("click", () => {
+    if (!confirm("¿Borrar toda la información guardada? Esta acción no se puede deshacer.")) return;
+    form = { ...initialForm };
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    renderAll();
+  });
+}
+
+function tapeLine(label, value, opts) {
+  opts = opts || {};
+  return `<div class="tape-line${opts.strong ? " strong" : ""}"><span>${esc(label)}</span><span class="tape-value${opts.neg ? " neg" : ""}">${fmt(value)}</span></div>`;
+}
+
+function renderTape() {
+  const r = calcular(form);
+  document.getElementById("tape").innerHTML = `
+    <div class="tape-title">RESUMEN EN VIVO</div>
+    ${tapeLine("Ingresos brutos", r.ingresosBrutosTotales)}
+    ${tapeLine("Exentos y deducciones", -r.exentoYDeduccionesAplicado, { neg: true })}
+    ${tapeLine("Renta líq. gravable", r.rentaLiquidaGravable, { strong: true })}
+    ${tapeLine("Impuesto a cargo", r.impuestoCargo)}
+    ${tapeLine("Retenciones", -r.retenciones, { neg: true })}
+    ${tapeLine(r.saldo > 0 ? "SALDO A PAGAR" : "SALDO A FAVOR", Math.abs(r.saldo), { strong: true })}
+    <div style="margin-top:10px;font-size:.68rem;color:var(--ink-500);">${r.obligado ? "⚠ Obligado a declarar" : "Sin obligación detectada"}</div>
+  `;
+}
+
+function renderAll() {
+  document.getElementById("uvt-line").textContent = `Cédula General · Formulario 210 · UVT 2025 = ${fmt(UVT)}`;
+  renderSteps();
+  renderContent();
+  renderTape();
+}
+
+renderAll();
+</script>
+</body>
+</html>
