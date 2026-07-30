@@ -235,6 +235,7 @@
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 /* ============================================================
    CONTADOR VIRTUAL — Declaración de Renta AG 2025 (Colombia)
@@ -280,7 +281,7 @@ const initialForm = {
   bienesInmuebles: "", vehiculos: "", cuentasInversiones: "", otrosBienes: "", deudas: "",
   consumoTarjeta: "", comprasConsumos: "", consignaciones: "",
   numDependientes: "0", interesesVivienda: "", medicinaPrepagadaMensual: "",
-  aportesVoluntariosPension: "", donaciones: "",
+  aportesVoluntariosPension: "", donaciones: "", gmfPagado: "",
   retencionesPracticadas: "", anticipoAnterior: "", ultimosDigitos: "",
 };
 
@@ -326,8 +327,9 @@ function calcular(f) {
   const dedMedicina = Math.min(numOr0(f.medicinaPrepagadaMensual) * 12, 192 * UVT);
   const dedAportesVoluntarios = Math.min(numOr0(f.aportesVoluntariosPension), Math.min(0.3 * ingresoLaboralBruto, 3800 * UVT));
   const dedDonaciones = numOr0(f.donaciones);
+  const dedGMF = 0.5 * numOr0(f.gmfPagado);
 
-  const totalExentoYDeducciones = rentaExentaLaboral + dedDependientes + dedVivienda + dedMedicina + dedAportesVoluntarios + dedDonaciones;
+  const totalExentoYDeducciones = rentaExentaLaboral + dedDependientes + dedVivienda + dedMedicina + dedAportesVoluntarios + dedDonaciones + dedGMF;
 
   const baseAntesDeLimite = Math.max(0, ingresoLaboralBruto + negocioNeto + arriendos + otrosIngresos - aportesObligatorios);
   const limiteGeneral = Math.min(0.4 * baseAntesDeLimite, 1340 * UVT);
@@ -354,7 +356,7 @@ function calcular(f) {
   const obligado = razones.length > 0;
 
   return { ingresoLaboralBruto, negocioNeto, ingresosBrutosTotales, rentaExentaLaboral, dedDependientes, dedVivienda,
-    dedMedicina, dedAportesVoluntarios, dedDonaciones, totalExentoYDeducciones, limiteGeneral, exentoYDeduccionesAplicado,
+    dedMedicina, dedAportesVoluntarios, dedDonaciones, dedGMF, totalExentoYDeducciones, limiteGeneral, exentoYDeduccionesAplicado,
     rentaLiquidaGravable, rentaLiquidaUVT, tramo, impuestoCargo, retenciones, saldo, patrimonioBruto, obligado, razones };
 }
 
@@ -455,6 +457,7 @@ function renderContent() {
       ${field("Medicina prepagada — valor mensual", moneyInput("medicinaPrepagadaMensual"), "Límite legal: 16 UVT/mes.")}
       ${field("Aportes voluntarios a pensión (AFC/AVP) en el año", moneyInput("aportesVoluntariosPension"))}
       ${field("Donaciones certificadas a entidades sin ánimo de lucro", moneyInput("donaciones"))}
+      ${field("GMF (4x1000) pagado en el año", moneyInput("gmfPagado"), "Es el impuesto que te cobran los bancos por movimientos de tus cuentas (4 pesos por cada 1.000 retirados). Puedes deducir el 50% de lo pagado — pide el certificado anual a tu banco. Escribe el valor total pagado, no el 50%; el aplicativo hace la mitad automáticamente.")}
     `;
   } else if (step === 4) {
     html = `
@@ -478,7 +481,7 @@ function renderContent() {
 
       <div class="informe">
         <h3>2. Cómo se construyó tu renta líquida gravable</h3>
-        <p>Tus ingresos laborales y de negocio ascendieron a <strong>${fmt(r.ingresoLaboralBruto + r.negocioNeto + numOr0(form.arriendos) + numOr0(form.otrosIngresos))}</strong> (negocio ya neto de costos: ${fmt(r.negocioNeto)}). A eso le resté los aportes obligatorios a salud y pensión, y luego apliqué tu renta exenta laboral del 25% (tope 790 UVT) más tus deducciones (dependientes, vivienda, medicina prepagada, aportes voluntarios y donaciones), todo limitado al 40% de tu ingreso neto o 1.340 UVT, lo que sea menor — así lo exige el artículo 336 del Estatuto Tributario.</p>
+        <p>Tus ingresos laborales y de negocio ascendieron a <strong>${fmt(r.ingresoLaboralBruto + r.negocioNeto + numOr0(form.arriendos) + numOr0(form.otrosIngresos))}</strong> (negocio ya neto de costos: ${fmt(r.negocioNeto)}). A eso le resté los aportes obligatorios a salud y pensión, y luego apliqué tu renta exenta laboral del 25% (tope 790 UVT) más tus deducciones (dependientes, vivienda, medicina prepagada, aportes voluntarios, donaciones y el 50% del GMF/4x1000 pagado), todo limitado al 40% de tu ingreso neto o 1.340 UVT, lo que sea menor — así lo exige el artículo 336 del Estatuto Tributario.</p>
         <p>Renta exenta y deducciones aplicadas: <strong>${fmt(r.exentoYDeduccionesAplicado)}</strong> de un total solicitado de ${fmt(r.totalExentoYDeducciones)} (límite disponible: ${fmt(r.limiteGeneral)}).</p>
       </div>
 
@@ -499,6 +502,7 @@ function renderContent() {
           <li>Tarjeta de propiedad de vehículos</li>
           <li>Certificado de medicina prepagada</li>
           <li>Certificado de aportes voluntarios a pensión (AFC/AVP)</li>
+          <li>Certificado anual de GMF (4x1000) de cada banco</li>
           <li>Certificados de donaciones</li>
           <li>Facturas electrónicas de costos y gastos del negocio</li>
         </ul>
@@ -509,6 +513,9 @@ function renderContent() {
       <div class="disclaimer">
         Este informe es una <strong>estimación orientativa</strong> basada en las reglas generales de la cédula general (Formulario 210) y no reemplaza la revisión de un contador público certificado ni la presentación oficial ante la DIAN. Los topes y límites usados corresponden al año gravable 2025 (UVT = ${fmt(UVT)}). Verifica siempre tus cifras exactas, tu RUT y el calendario oficial en dian.gov.co antes de declarar.
       </div>
+
+      <button class="btn" id="btn-pdf" style="width:100%;margin-bottom:10px;">Generar hoja PDF tipo Formulario 210</button>
+      <p class="field-hint" style="margin-top:-4px;margin-bottom:18px;">Se descarga un PDF con el resumen, en un formato parecido al de la DIAN, marcado claramente como simulación no oficial.</p>
     `;
   }
 
@@ -538,6 +545,7 @@ function renderContent() {
 
   document.getElementById("btn-back")?.addEventListener("click", () => { step = Math.max(0, step - 1); renderAll(); });
   document.getElementById("btn-next")?.addEventListener("click", () => { step = Math.min(STEPS.length - 1, step + 1); renderAll(); });
+  document.getElementById("btn-pdf")?.addEventListener("click", () => generarPDF(calcular(form), form));
   document.getElementById("btn-reset")?.addEventListener("click", () => {
     if (!confirm("¿Borrar toda la información guardada? Esta acción no se puede deshacer.")) return;
     form = { ...initialForm };
@@ -556,6 +564,7 @@ function renderTape() {
   document.getElementById("tape").innerHTML = `
     <div class="tape-title">RESUMEN EN VIVO</div>
     ${tapeLine("Ingresos brutos", r.ingresosBrutosTotales)}
+    ${numOr0(form.gmfPagado) > 0 ? tapeLine("↳ incl. 50% GMF (4x1000)", r.dedGMF) : ""}
     ${tapeLine("Exentos y deducciones", -r.exentoYDeduccionesAplicado, { neg: true })}
     ${tapeLine("Renta líq. gravable", r.rentaLiquidaGravable, { strong: true })}
     ${tapeLine("Impuesto a cargo", r.impuestoCargo)}
@@ -563,6 +572,154 @@ function renderTape() {
     ${tapeLine(r.saldo > 0 ? "SALDO A PAGAR" : "SALDO A FAVOR", Math.abs(r.saldo), { strong: true })}
     <div style="margin-top:10px;font-size:.68rem;color:var(--ink-500);">${r.obligado ? "⚠ Obligado a declarar" : "Sin obligación detectada"}</div>
   `;
+}
+
+function generarPDF(r, f) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const marginX = 40;
+  let y = 0;
+
+  const navy = [11, 31, 51];
+  const gold = [181, 138, 46];
+  const gray = [90, 100, 110];
+  const line = [200, 190, 165];
+
+  // Marca de agua diagonal (para dejar claro que NO es el documento oficial)
+  doc.saveGraphicsState();
+  doc.setGState(new doc.GState({ opacity: 0.08 }));
+  doc.setFontSize(60);
+  doc.setTextColor(...navy);
+  doc.text("SIMULACIÓN — NO OFICIAL", pageW / 2, pageH / 2, { angle: 35, align: "center" });
+  doc.restoreGraphicsState();
+
+  // Encabezado tipo formulario oficial
+  doc.setFillColor(...navy);
+  doc.rect(0, 0, pageW, 62, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("REPÚBLICA DE COLOMBIA", marginX, 24);
+  doc.setFontSize(10.5);
+  doc.setFont("helvetica", "normal");
+  doc.text("Declaración de Renta y Complementarios — Personas Naturales y Asimiladas", marginX, 40);
+  doc.text("No Obligadas a Llevar Contabilidad — Año Gravable 2025", marginX, 53);
+
+  doc.setFillColor(...gold);
+  doc.rect(pageW - 130, 14, 90, 34, "F");
+  doc.setTextColor(...navy);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text("FORMULARIO", pageW - 85, 27, { align: "center" });
+  doc.setFontSize(15);
+  doc.text("210", pageW - 85, 42, { align: "center" });
+
+  y = 82;
+  doc.setTextColor(...gray);
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(8);
+  doc.text(
+    "Este documento es una simulación generada por un aplicativo personal. No es el formulario oficial de la DIAN, no tiene validez legal ni sirve para presentar la declaración.",
+    marginX, y, { maxWidth: pageW - marginX * 2 }
+  );
+  y += 22;
+
+  function sectionBar(titulo) {
+    doc.setFillColor(...navy);
+    doc.rect(marginX, y, pageW - marginX * 2, 18, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.text(titulo, marginX + 6, y + 12.5);
+    y += 18;
+  }
+
+  function row(renglon, label, valor, opts) {
+    opts = opts || {};
+    const h = 18;
+    doc.setDrawColor(...line);
+    doc.setLineWidth(0.5);
+    doc.rect(marginX, y, 34, h);
+    doc.rect(marginX + 34, y, pageW - marginX * 2 - 34 - 110, h);
+    doc.rect(pageW - marginX - 110, y, 110, h);
+
+    doc.setTextColor(...navy);
+    doc.setFont("courier", "bold");
+    doc.setFontSize(8.5);
+    doc.text(String(renglon), marginX + 17, y + 12.5, { align: "center" });
+
+    doc.setFont("helvetica", opts.strong ? "bold" : "normal");
+    doc.setFontSize(9);
+    doc.text(label, marginX + 40, y + 12.5, { maxWidth: pageW - marginX * 2 - 34 - 110 - 8 });
+
+    doc.setFont("courier", "bold");
+    doc.setFontSize(9);
+    doc.text(fmt(valor), pageW - marginX - 8, y + 12.5, { align: "right" });
+    y += h;
+  }
+
+  // Sección A — Datos del declarante
+  sectionBar("A. DATOS DEL DECLARANTE");
+  y += 4;
+  doc.setTextColor(...navy);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(`Nombre: ${f.nombre || "—"}`, marginX, y + 10);
+  doc.text(`Documento: ${f.documento || "—"}`, marginX, y + 22);
+  doc.text(`Ciudad: ${f.ciudad || "—"}`, marginX + 280, y + 10);
+  doc.text(`Año gravable: 2025`, marginX + 280, y + 22);
+  y += 34;
+
+  // Sección B — Ingresos y depuración
+  sectionBar("B. CÉDULA GENERAL — DEPURACIÓN DE LA RENTA");
+  row(1, "Ingresos laborales (salarios y honorarios)", r.ingresoLaboralBruto);
+  row(2, "Ingresos netos de negocio propio (ya restados costos)", r.negocioNeto);
+  row(3, "Arriendos y otros ingresos", numOr0(f.arriendos) + numOr0(f.otrosIngresos));
+  row(4, "Renta exenta laboral (25%, tope 790 UVT)", -r.rentaExentaLaboral);
+  row(5, "Deducciones: dependientes, vivienda, salud, aportes, donaciones y 50% GMF", -(r.exentoYDeduccionesAplicado - r.rentaExentaLaboral));
+  row(6, "Renta líquida gravable cédula general", r.rentaLiquidaGravable, { strong: true });
+
+  // Sección C — Liquidación
+  sectionBar("C. LIQUIDACIÓN PRIVADA DEL IMPUESTO");
+  row(7, `Impuesto sobre renta líquida gravable (tarifa marginal ${(r.tramo.tarifa * 100).toFixed(0)}%)`, r.impuestoCargo);
+  row(8, "Retenciones en la fuente y anticipos del año", -r.retenciones);
+  row(9, r.saldo > 0 ? "TOTAL SALDO A PAGAR" : "TOTAL SALDO A FAVOR", Math.abs(r.saldo), { strong: true });
+
+  // Sección D — Patrimonio
+  y += 6;
+  sectionBar("D. PATRIMONIO");
+  row(10, "Total patrimonio bruto", r.patrimonioBruto);
+  row(11, "Deudas (pasivos)", -numOr0(f.deudas));
+  row(12, "Patrimonio líquido", Math.max(0, r.patrimonioBruto - numOr0(f.deudas)), { strong: true });
+
+  // Obligación
+  y += 10;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(...(r.obligado ? [155, 58, 46] : [47, 107, 79]));
+  doc.text(
+    r.obligado ? "Situación: OBLIGADO(A) A DECLARAR según los datos suministrados." : "Situación: SIN OBLIGACIÓN DE DECLARAR detectada según los datos suministrados.",
+    marginX, y
+  );
+
+  // Pie de página
+  const footY = pageH - 50;
+  doc.setDrawColor(...line);
+  doc.line(marginX, footY, pageW - marginX, footY);
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...gray);
+  doc.text(
+    "Documento no oficial. Generado como apoyo personal a partir de reglas generales del año gravable 2025 (UVT = " + fmt(UVT) + "). " +
+    "Verifica cifras, RUT y calendario en dian.gov.co, y confirma con un contador público certificado antes de presentar tu declaración real.",
+    marginX, footY + 14, { maxWidth: pageW - marginX * 2 }
+  );
+  doc.text("Generado: " + new Date().toLocaleDateString("es-CO", { year: "numeric", month: "long", day: "numeric" }), marginX, footY + 30);
+
+  const nombreArchivo = "declaracion_renta_2025_simulacion" + (f.documento ? "_" + f.documento.replace(/[^0-9A-Za-z]/g, "") : "") + ".pdf";
+  doc.save(nombreArchivo);
 }
 
 function renderAll() {
